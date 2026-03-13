@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Mahasiswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-5 md:p-10 font-sans">
+    <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-xl border-t-8 border-blue-600">
+        <h1 class="text-3xl font-black text-slate-800 mb-8 text-center uppercase tracking-tighter">Data Mahasiswa</h1>
+
+        <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-10">
+            <h2 id="formTitle" class="text-xs font-bold text-blue-500 uppercase mb-4 tracking-widest">Input Data Baru</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input id="nama" type="text" placeholder="Nama Mahasiswa" class="p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
+                <input id="nim" type="text" placeholder="NIM" class="p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
+            </div>
+            <button id="btnSimpan" onclick="simpan()" class="w-full mt-4 bg-blue-600 text-white font-black py-3 rounded-lg hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95">SIMPAN DATA</button>
+            <button id="btnBatal" onclick="batalEdit()" class="hidden w-full mt-2 bg-slate-400 text-white font-bold py-2 rounded-lg">BATAL</button>
+        </div>
+
+        <div class="overflow-hidden rounded-xl border border-slate-200">
+            <table class="w-full text-left">
+                <thead class="bg-slate-800 text-white">
+                    <tr>
+                        <th class="p-4 text-sm font-bold uppercase">Nama</th>
+                        <th class="p-4 text-sm font-bold uppercase">NIM</th>
+                        <th class="p-4 text-sm font-bold uppercase text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelBody" class="bg-white divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let editId = null;
+
+        async function muatData() {
+            const res = await fetch('/api/mahasiswa');
+            const data = await res.json();
+            document.getElementById('tabelBody').innerHTML = data.map(m => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-4 font-semibold text-slate-700">${m.nama}</td>
+                    <td class="p-4 text-slate-500">${m.nim}</td>
+                    <td class="p-4 text-center space-x-3">
+                        <button onclick="siapkanEdit(${m.id}, '${m.nama}', '${m.nim}')" class="text-blue-600 font-black hover:underline">EDIT</button>
+                        <button onclick="hapus(${m.id})" class="text-red-500 font-black hover:underline">HAPUS</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function simpan() {
+            const nama = document.getElementById('nama').value;
+            const nim = document.getElementById('nim').value;
+            if(!nama || !nim) return alert("Lengkapi data dulu!");
+
+            const url = editId ? `/api/mahasiswa/${editId}` : '/api/mahasiswa';
+            const method = editId ? 'PUT' : 'POST';
+
+            await fetch(url, {
+                method: method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ nama, nim })
+            });
+
+            batalEdit();
+            muatData();
+        }
+
+        function siapkanEdit(id, nama, nim) {
+            editId = id;
+            document.getElementById('nama').value = nama;
+            document.getElementById('nim').value = nim;
+            document.getElementById('formTitle').innerText = "Edit Data Mahasiswa";
+            document.getElementById('btnSimpan').innerText = "UPDATE DATA SEKARANG";
+            document.getElementById('btnBatal').classList.remove('hidden');
+        }
+
+        function batalEdit() {
+            editId = null;
+            document.getElementById('nama').value = '';
+            document.getElementById('nim').value = '';
+            document.getElementById('formTitle').innerText = "Input Data Baru";
+            document.getElementById('btnSimpan').innerText = "SIMPAN DATA";
+            document.getElementById('btnBatal').classList.add('hidden');
+        }
+
+        async function hapus(id) {
+            if(confirm("Hapus data ini?")) {
+                await fetch(`/api/mahasiswa/${id}`, { method: 'DELETE' });
+                muatData();
+            }
+        }
+
+        muatData();
+    </script>
+</body>
+</html>
